@@ -1,225 +1,194 @@
-# OpenfoldSS
+# OpenFoldSS
+
+**Protein Structure Prediction with Disulfide Bond-Guided MSA Optimization**
 
 ## Overview
 
-OpenfoldSS predicts two structures for the same protein chain so you can compare an OpenFold baseline with a prediction guided by disulfide restraints. A single command runs both predictions on the bundled `7w8e_A` example and saves two Amber-relaxed PDB files. The package includes the inference engine, model weights, stereochemistry table and example inputs.
+OpenFoldSS uses disulfide bond restraints to guide protein structure prediction
+through multiple sequence alignment (MSA) profile optimization. It compares a
+standard OpenFold prediction with a restraint-guided prediction for the same
+protein chain.
 
-## Model Description
+Both predictions use the OpenFold `finetuning_no_templ` monomer preset and the
+same frozen checkpoint. The released runner supports the bundled `7w8e_A`
+example and produces two Amber-relaxed PDB files.
 
-Both predictions use the OpenFold `finetuning_no_templ` monomer preset and the same frozen checkpoint. The baseline uses the multiple sequence alignment (MSA) as preprocessed. OpenfoldSS adjusts the MSA cluster profile used in the final recycling pass, using the supplied cysteine pairs to score each candidate structure. The public runner accepts the bundled `7w8e_A` target.
+**How it works**
 
-## How It Works
-
-1. **Prepare the inputs.** Read the single-chain FASTA and three precomputed alignments. For OpenfoldSS, map the cysteine positions in the restraint CSV to coordinate rows in the model input.
-2. **Predict the baseline.** Run OpenFold with the original features and relax the prediction with Amber.
-3. **Optimize the profile.** Start with the original profile. For each candidate, predict coordinates and measure the distance between the two sulfur atoms (SG) in each restrained pair. Backpropagate the mean squared deviation from the target distance to update the profile weights and biases. The model parameters stay frozen.
-4. **Select and relax.** Select the first candidate whose pairs all meet the distance threshold. If the update limit is reached first, select the candidate with the lowest mean squared deviation. Selection uses the **unrelaxed** distances. Relax the selected structure and save it alongside the baseline.
+1. **Input preparation** — load the protein sequence, precomputed MSAs, and
+   cysteine residue pairs defining the disulfide restraints.
+2. **Baseline prediction** — predict the structure using the original MSA
+   features and apply Amber relaxation.
+3. **MSA profile optimization** — adjust the MSA cluster profile used in the
+   final recycling pass by minimizing the mean squared deviation between
+   predicted SG–SG distances and a target distance (2.05 Å). Model weights
+   remain frozen.
+4. **Structure selection and relaxation** — select the first candidate satisfying
+   all restraint thresholds (3.0 Å by default), or the candidate with the lowest
+   loss if the update limit is reached. Selection uses unrelaxed distances;
+   Amber relaxation is applied to the selected structure.
 
 ## Requirements
 
-The installation below targets Linux. It uses Python 3.10, PyTorch 2.5.0, a C++ compiler, setuptools, wheel, OpenMM and PDBFixer. Git LFS retrieves the checkpoint with the checkout. The packaged engine and precomputed alignments let you run the example without installing OpenFold separately or downloading an MSA search database.
+The following GPU environment successfully completed the full default-parameter
+inference on the bundled example:
 
-Package metadata requires Python 3.10 or later and PyTorch `>=2.5,<2.6`. pip resolves the other Python dependencies, including NumPy, SciPy, Biopython, ml-collections, dm-tree, modelcif 0.7 and absl-py. [Package metadata](pyproject.toml)
+| Component | Verified version / configuration |
+|-----------|----------------------------------|
+| Platform | Linux x86-64 |
+| GPU | NVIDIA H100 PCIe (compute capability 9.0) |
+| NVIDIA driver | 580.95.05 |
+| Python | 3.10.22 |
+| PyTorch | 2.5.0+cu121 |
+| CUDA Toolkit / nvcc | 12.1 / 12.1.66 |
+| C/C++ compiler | GCC/G++ 11 |
+| OpenMM | 8.1.2 |
+| Conda CUDA version / NVRTC | 12.1 / 12.1.105 |
+| PDBFixer | 1.9 |
+| NumPy | 1.26.4 |
+| setuptools | 80.9.0 |
+
+Conda and Git LFS are required for the installation below. A compatible CUDA
+Toolkit with `nvcc` must be available for the GPU build. The OpenMM/CUDA and
+setuptools/PDBFixer version constraints avoid compatibility issues observed
+during testing. H100 is the tested GPU, not a minimum hardware requirement.
+
+The version combination was tested successfully; the consolidated installation
+commands below have not yet been independently rerun from a clean environment.
 
 ## Installation
 
-For your first CPU run, follow steps 1–4 in the same terminal. On subsequent runs, activate the installed environment and go directly to step 4.
-
-### 1. Create the Conda environment and install PyTorch
-
-Start in a terminal with Conda available. If you already have an environment with these dependencies and build tools, activate it and continue to step 2.
+### 1. Create the GPU environment
 
 ```bash
 conda create -n openfoldss -c conda-forge \
-  python=3.10 pip openmm pdbfixer cxx-compiler git git-lfs \
-  "setuptools>=68" wheel
+  python=3.10.22 pip git git-lfs cxx-compiler wheel ninja \
+  openmm=8.1.2 pdbfixer=1.9 numpy=1.26.4 \
+  cuda-version=12.1 cuda-nvrtc=12.1.105 setuptools=80.9.0
 
 conda activate openfoldss
 
 python -m pip install torch==2.5.0 \
-  --index-url https://download.pytorch.org/whl/cpu
+  --index-url https://download.pytorch.org/whl/cu121
 ```
 
-### 2. Clone the repository and retrieve the checkpoint
-
-Copy the repository's HTTPS URL from **Code** on GitHub and substitute it for `<repository-url>`. Run these commands from the directory where you want the checkout.
+### 2. Clone and install
 
 ```bash
-git lfs install
-git clone "<repository-url>" openfoldSS
-cd openfoldSS
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/iitp-ppi/OpenFoldSS.git
+cd OpenFoldSS
+git lfs install --local
 git lfs pull
-```
+git lfs fsck
 
-### 3. Install the package in the active environment
+# Example paths for CUDA 12.1 and GCC/G++ 11
+export CUDA_HOME=/usr/local/cuda-12.1
+export PATH="$CUDA_HOME/bin:$PATH"
+export CC=/usr/bin/gcc-11
+export CXX=/usr/bin/g++-11
+export TORCH_CUDA_ARCH_LIST="9.0"
 
-Run these commands from the checkout root, alongside `pyproject.toml`.
+OPENFOLDSS_BUILD=cuda MAX_JOBS=2 \
+  python -m pip install --no-build-isolation .
 
-```bash
-OPENFOLDSS_BUILD=cpu python -m pip install --no-build-isolation .
+python -m pip check
 openfoldss --help
 ```
 
-The dot tells pip to install this checkout. During installation, pip invokes the build defined in `setup.py`, which checks that the checkpoint has the expected size and compiles the native attention extension. The CPU setting selects the C++ build. Build isolation is disabled so the compiler uses PyTorch from the active environment. The installation makes both the `openfoldss` command and the Python import available.
-
-### 4. Run the bundled example
-
-```bash
-openfoldss --device cpu --output-dir outputs
-```
-
-The command prints two absolute paths when it finishes, baseline first. Each run needs a fresh target directory. To repeat the example in a new terminal, use `conda activate openfoldss` and choose another output root, such as `--output-dir outputs_run2`.
-
-### GPU installation
-
-For a GPU environment, install CUDA-enabled PyTorch in step 1 and provide a compatible CUDA toolkit with its compiler and an OpenMM CUDA platform. For example, the PyTorch 2.5.0 CUDA 12.4 wheel uses the command below. Then clone as in step 2 and use the CUDA build and device commands in place of steps 3 and 4. [PyTorch installation matrix](https://pytorch.org/get-started/previous-versions/)
-
-```bash
-python -m pip install torch==2.5.0 --index-url https://download.pytorch.org/whl/cu124
-# From the checkout root, with the CUDA environment active
-OPENFOLDSS_BUILD=cuda python -m pip install --no-build-isolation .
-openfoldss --device cuda:0 --output-dir outputs_gpu
-```
-
-When building without a visible GPU, set PyTorch's `TORCH_CUDA_ARCH_LIST` for the destination GPU. The CPU and GPU routes use the same prediction, profile selection and relaxation steps. The seed defaults to 42 for Python, NumPy and PyTorch. It does not guarantee identical coordinates across hardware. End-to-end verification so far covers CPU with reduced recycling and iteration limits. The full default run and GPU execution remain unverified.
+Adjust CUDA and compiler paths to match your server. The architecture value
+`9.0` is for H100; use the appropriate compute capability on other GPUs.
 
 ## Usage
 
 ### Command Line
 
-Step 4 runs both predictions with their default settings. For a shorter CPU run that allows at most one profile update, use a different output directory. Reducing these limits can change the selected structure.
-
 ```bash
-openfoldss --target 7w8e_A --device cpu --max-recycling-iters 0 \
-  --max-iterations 1 --output-dir outputs_short
+# Check PyTorch GPU availability and OpenMM CUDA force computation
+CUDA_VISIBLE_DEVICES=0 python -c "import torch; assert torch.cuda.is_available()"
+CUDA_VISIBLE_DEVICES=0 python -m openmm.testInstallation
+
+# Run both predictions with default parameters
+CUDA_VISIBLE_DEVICES=0 openfoldss --target 7w8e_A \
+  --device cuda:0 --output-dir outputs
 ```
+
+Select an available physical GPU via `CUDA_VISIBLE_DEVICES`. The OpenMM test
+must report successful CUDA force computation before GPU inference.
+
+The default settings use 3 additional recycling passes and up to 100 profile
+updates. Specify a fresh output directory for each run.
 
 ### Python API
 
-Use the Python interpreter from the environment where you installed the package. The call reads the installed example inputs and returns two `pathlib.Path` objects in the same order as the CLI.
-
 ```python
 from openfoldss import run_inference
 
-baseline_pdb, openfoldss_pdb = run_inference(device="cpu", output_dir="outputs_python")
-print(baseline_pdb)
-print(openfoldss_pdb)
+baseline, optimized = run_inference(
+    target="7w8e_A",
+    device="cuda:0",
+    output_dir="outputs_python",
+)
 ```
 
-### Jupyter Notebook
-
-The [OpenfoldSS tutorial](examples/OpenfoldSS_Tutorial.ipynb) runs a short CPU prediction and plots the cysteine sulfur distances measured from both relaxed PDBs. After installing OpenfoldSS, run these commands from the checkout root in the same environment.
-
-```bash
-python -m pip install jupyterlab matplotlib
-python -m jupyterlab examples/OpenfoldSS_Tutorial.ipynb
-```
-
-Select a kernel backed by that environment. For a default-parameter run in your own notebook, use the cell below and choose another output root when rerunning it.
-
-```python
-from openfoldss import run_inference
-
-baseline, optimized = run_inference(device="cpu", output_dir="outputs_notebook")
-baseline, optimized
-```
-
-### Parameters
-
-The CLI and Python API share these options. The iteration limits must be nonnegative. Learning rates and distances must be positive and finite.
-
-| CLI option | Python argument | Default | Meaning |
-| --- | --- | --- | --- |
-| `--target` | `target` | `7w8e_A` | Bundled example identifier and output subdirectory. |
-| `--output-dir` | `output_dir` | `outputs` | Parent of the result directory, relative to the working directory unless absolute. |
-| `--device` | `device` | `None` | Automatically select `cuda:0` when CUDA is available, otherwise `cpu`. |
-| `--checkpoint` | `checkpoint` | `None` | Use the packaged weights, or supply a compatible checkpoint path. |
-| `--stereo-chemical-props` | `stereo_chemical_props` | `None` | Use the reference table resolved as described under Weights, or pass its path. |
-| `--seed` | `seed` | `42` | Seed reset in each prediction branch before feature processing. |
-| `--max-recycling-iters` | `max_recycling_iters` | `3` | Additional model passes after the initial pass in each prediction. |
-| `--max-iterations` | `max_iterations` | `100` | Maximum profile updates. Zero still evaluates the initial profile. |
-| `--optimizer` | `optimizer` | `adam` | Profile optimizer, either `adam` or `sgd`. |
-| `--learning-rate-w` | `learning_rate_w` | `1.0` | Learning rate for multiplicative profile weights. |
-| `--learning-rate-b` | `learning_rate_b` | `0.05` | Learning rate for additive profile biases. |
-| `--target-distance` | `target_distance` | `2.05` | SG–SG distance in Å used to calculate the loss. |
-| `--success-distance` | `success_distance` | `3.0` | Stop when every restrained SG–SG distance is at or below this value in Å, before relaxation. |
+The [tutorial notebook](examples/OpenfoldSS_Tutorial.ipynb) provides a guided
+CPU prediction and SG–SG distance comparison.
 
 ## Input/Output Formats
 
 ### Inputs
 
-The installer packages the contents of `inputs/` as `openfoldss.inputs`. The runner locates them from any working directory. Paths below are relative to [inputs/7w8e_A/](inputs/7w8e_A/).
+The bundled example is located in `inputs/7w8e_A/`:
 
-| Input | Format and use |
-| --- | --- |
-| `7w8e_A.fasta` | One FASTA record containing the 69-residue query. |
-| `msa/uniref90_hits.sto`, `msa/mgnify_hits.sto`, `msa/bfd_uniclust_hits.a3m` | Two Stockholm alignments and one A3M alignment, read in the order shown. The first encoded MSA row must match the FASTA query for optimization. |
-| `7w8e_A.csv` | Headerless CSV containing four cysteine pairs. Each row is `i,j,sequence_length`. For example, `9,57,69` identifies FASTA positions 9 and 57 counting from zero in a sequence of 69 residues. |
+- **Sequence** — `7w8e_A.fasta`, a single-chain FASTA record (69 residues).
+- **MSA** — `msa/uniref90_hits.sto`, `msa/mgnify_hits.sto`, and
+  `msa/bfd_uniclust_hits.a3m`. The first encoded MSA row must match the FASTA query.
+- **Disulfide restraints** — `7w8e_A.csv`, a headerless CSV of four cysteine pairs
+  in the format `i,j,sequence_length` (zero-based residue indices).
 
 ### Outputs
-
-With `--output-dir outputs`, a successful run creates the following pair. Intermediate structures, profiles and optimization logs written to disk live in a temporary working directory. If `outputs/7w8e_A/` already exists, the runner raises `FileExistsError`.
 
 ```text
 outputs/7w8e_A/
 ├── 7w8e_A_openfold_relaxed.pdb      # OpenFold baseline
-└── 7w8e_A_openfoldSS_relaxed.pdb    # OpenfoldSS selected prediction
+└── 7w8e_A_openfoldSS_relaxed.pdb    # Restraint-guided prediction
 ```
 
 ## Weights
 
-Both branches load the same checkpoint. Git LFS supplies it in step 2, and step 3 installs it together with the table of reference bond lengths and angles used in stereochemical checks. A complete checkout supplies both files without individual downloads. [OpenFold parameters](https://openfold.readthedocs.io/en/latest/OpenFold_Parameters.html) · [Asset provenance](THIRD_PARTY_NOTICES.md)
+Both prediction branches use the packaged OpenFold checkpoint and
+stereochemistry reference table in `src/openfoldss/assets/`:
 
-| File in the checkout | SHA-256 |
-| --- | --- |
-| `src/openfoldss/assets/finetuning_no_templ_2.pt` | `400e1d95a41203633925b0d009e91371617a7123107acceb3ca07e278c3ee634` |
-| `src/openfoldss/assets/stereo_chemical_props.txt` | `24510899eeb49167cffedec8fa45363a4d08279c0c637a403b452f7d0ac09451` |
+- `finetuning_no_templ_2.pt` — OpenFold model weights (373,226,022 bytes).
+- `stereo_chemical_props.txt` — reference bond lengths and angles.
 
-If installation reports an incomplete checkpoint, run `git lfs pull` inside the checkout. The build expects 373,226,022 bytes. To select the packaged files explicitly, run the following from the checkout root.
-
-```bash
-openfoldss --device cpu --checkpoint src/openfoldss/assets/finetuning_no_templ_2.pt \
-  --stereo-chemical-props src/openfoldss/assets/stereo_chemical_props.txt \
-  --output-dir outputs_explicit
-```
-
-An explicit table path takes precedence over `OPENFOLDSS_STEREO_CHEMICAL_PROPS`, followed by the bundled table. The worker verifies the selected table against the checksum above.
+The checkpoint is downloaded through Git LFS. If installation reports an
+incomplete checkpoint, run `git lfs pull` and verify the file size.
+[OpenFold parameters](https://openfold.readthedocs.io/en/latest/OpenFold_Parameters.html)
+· [Asset provenance](THIRD_PARTY_NOTICES.md)
 
 ## Project Structure
 
 ```text
-openfoldSS/
-├── examples/OpenfoldSS_Tutorial.ipynb  # Guided prediction and distance comparison
-├── inputs/7w8e_A/           # FASTA, precomputed MSAs and restraint CSV
+OpenFoldSS/
 ├── src/
-│   ├── openfoldss/          # Public API, CLI and inference worker
-│   │   └── assets/          # Model checkpoint and stereochemistry table
-│   └── msa_optimize_openfold/  # OpenFold engine, profile optimization and relaxation
-├── tests/                   # Inference API and profile optimization tests
-├── licenses/                # Upstream code and parameter license texts
-├── .gitattributes           # Git LFS tracking for the checkpoint
-├── pyproject.toml           # Dependencies, packaged assets and CLI entry point
-├── setup.py                 # Native extension build and checkpoint size check
+│   ├── openfoldss/              # Public API, CLI, inference worker
+│   │   └── assets/              # Checkpoint and reference table
+│   └── msa_optimize_openfold/   # OpenFold engine and MSA optimization
+├── examples/                   # Jupyter Notebook tutorial
+├── inputs/7w8e_A/               # FASTA, MSAs and restraint CSV
+├── tests/                      # Inference and optimization tests
+├── licenses/                   # Third-party license texts
+├── .gitattributes              # Git LFS configuration
+├── pyproject.toml
+├── setup.py
 ├── THIRD_PARTY_NOTICES.md
 └── README.md
 ```
 
-## Documentation
-
-To read the installed API's docstring, including parameter types, return values and exceptions, run the command below. The source docstrings also describe the shapes used for MSA features, model outputs and distance restraints. [Inference API](src/openfoldss/inference.py) · [Profile optimization](src/msa_optimize_openfold/profile_optimization.py)
-
-```bash
-python -m pydoc openfoldss.run_inference
-```
-
 ## License
 
-The project-level OpenfoldSS license and redistribution terms for the bundled example inputs and stereochemistry table are pending confirmation. The package includes the upstream Apache 2.0 license text for OpenFold code and the CC BY 4.0 license text accompanying the OpenFold parameters. [Third-party notices](THIRD_PARTY_NOTICES.md) · [License texts](licenses/)
-
-## Citation
-
-An OpenfoldSS-specific citation is pending. For the underlying OpenFold model, cite Ahdritz et al., “OpenFold: retraining AlphaFold2 yields new insights into its learning mechanisms and capacity for generalization,” *Nature Methods* 21, 1514–1524 (2024). [OpenFold paper](https://doi.org/10.1038/s41592-024-02272-z)
-
-## Acknowledgements
-
-OpenfoldSS uses code from OpenFold and AlphaFold. The native attention sources acknowledge FastFold and NVIDIA Apex. OpenStructure provides the reference stereochemistry table, and OpenMM and PDBFixer support structure preparation and relaxation. [Third-party notices and upstream sources](THIRD_PARTY_NOTICES.md)
+The project-level OpenFoldSS license and redistribution terms for the bundled
+example inputs and stereochemistry table are pending confirmation. OpenFold
+source code is distributed under Apache 2.0, and the bundled OpenFold parameters
+under CC BY 4.0. See [third-party notices](THIRD_PARTY_NOTICES.md) and
+[license texts](licenses/) for details.
