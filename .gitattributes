@@ -1,0 +1,2 @@
+src/openfoldss/assets/finetuning_no_templ_2.pt filter=lfs diff=lfs merge=lfs -text
+src/openfoldss/assets/stereo_chemical_props.txt -text

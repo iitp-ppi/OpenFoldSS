@@ -1,0 +1,24 @@
+# STOCKHOLM 1.0
+
+#=GS UniRef90_UPI002279E74A/1-69   DE [subseq from] Defensin-like protein n=2 Tax=Pentadiplandra brazzeana TaxID=43545 RepID=UPI002279E74A
+#=GS UniRef90_P56552/2-54          DE [subseq from] Defensin-like protein n=6 Tax=Pentadiplandra brazzeana TaxID=43545 RepID=DEF_PENBA
+#=GS UniRef90_A0A8X7VEB2/57-98     DE [subseq from] Knottin scorpion toxin-like domain-containing protein n=1 Tax=Brassica carinata TaxID=52824 RepID=A0A8X7VEB2_BRACI
+#=GS UniRef90_A0A8X7VEB2/135-167   DE [subseq from] Knottin scorpion toxin-like domain-containing protein n=1 Tax=Brassica carinata TaxID=52824 RepID=A0A8X7VEB2_BRACI
+#=GS UniRef90_A0ABQ8DPV7/929-966   DE [subseq from] Uncharacterized protein (Fragment) n=1 Tax=Brassica napus TaxID=3708 RepID=A0ABQ8DPV7_BRANA
+#=GS UniRef90_A0ABQ8DPV7/1302-1335 DE [subseq from] Uncharacterized protein (Fragment) n=1 Tax=Brassica napus TaxID=3708 RepID=A0ABQ8DPV7_BRANA
+#=GS UniRef90_A0ABQ8DPV7/1393-1424 DE [subseq from] Uncharacterized protein (Fragment) n=1 Tax=Brassica napus TaxID=3708 RepID=A0ABQ8DPV7_BRANA
+#=GS UniRef90_A0A8S9QXH6/82-109    DE [subseq from] Knottin scorpion toxin-like domain-containing protein n=1 Tax=Brassica cretica TaxID=69181 RepID=A0A8S9QXH6_BRACR
+#=GS UniRef90_A0A8S9QXH6/153-185   DE [subseq from] Knottin scorpion toxin-like domain-containing protein n=1 Tax=Brassica cretica TaxID=69181 RepID=A0A8S9QXH6_BRACR
+
+7w8e_A                                MANPRVMDKCKKVYENYPVSKCQLANQCNYDCKLDKHARSGECFYDEKA---NLQCICDYCEYPLEHHHHHH
+UniRef90_UPI002279E74A/1-69           MANPRVMDKCKKVYENYPVSKCQLANQCNYDCKLDKHARSGECFYDEKA---NLQCICDYCEYPLEHHHHHH
+UniRef90_P56552/2-54                  -------DKCKKVYENYPVSKCQLANQCNYDCKLDKHARSGECFYDEKR---NLQCICDYCEY---------
+UniRef90_A0A8X7VEB2/57-98             -------------------------SLCHVRCVLDKGAKTGRCEWDEESETLDVKCLCDFCSREAKH-----
+UniRef90_A0A8X7VEB2/135-167           --------------------------LCYVRCALDKGAKGGKCEWGEGI---NVKCLCDFCS----------
+UniRef90_A0ABQ8DPV7/929-966           ----------------------QEIQVCYWKCRLKNKAKGGICYSGEGV--NNYKCLCDFCS----------
+UniRef90_A0ABQ8DPV7/1302-1335         -------------------------SVCYMRCRQDKGAKGGKCLWGDVF---SAECLCDFCS----------
+UniRef90_A0ABQ8DPV7/1393-1424         ---------------------------CFRRCREDKGAKGGECRWGDEF---NVKCLCDFCS----------
+UniRef90_A0A8S9QXH6/82-109            -------------------------------CRSEKGAKGGECRWGEEF---NVKCLCNFCS----------
+UniRef90_A0A8S9QXH6/153-185           ---------------------------CYTRCREDKGSKGGICV-SEGN---KVKCLCDFCHDN--------
+#=GC RF                               xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...xxxxxxxxxxxxxxxxxxxx
+//

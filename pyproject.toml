@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel", "torch>=2.5,<2.6"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openfoldss"
+version = "0.1.0.dev0"
+description = "Template-free monomer inference with an optional disulfide-constrained MSA profile"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.5,<2.6", "numpy", "scipy", "biopython", "ml-collections",
+    "dm-tree", "modelcif==0.7", "absl-py", "openmm", "pdbfixer",
+]
+
+[project.scripts]
+openfoldss = "openfoldss.cli:main"
+
+[tool.setuptools.package-dir]
+"" = "src"
+"openfoldss.inputs" = "inputs"
+
+[tool.setuptools.package-data]
+"openfoldss" = ["assets/finetuning_no_templ_2.pt", "assets/stereo_chemical_props.txt"]
+"openfoldss.inputs" = ["7w8e_A/*.fasta", "7w8e_A/*.csv", "7w8e_A/msa/*.a3m", "7w8e_A/msa/*.sto"]
+"msa_optimize_openfold" = ["utils/kernel/csrc/*.cpp", "utils/kernel/csrc/*.cu", "utils/kernel/csrc/*.h"]
+
+[tool.setuptools]
+license-files = ["licenses/*.txt", "THIRD_PARTY_NOTICES.md"]

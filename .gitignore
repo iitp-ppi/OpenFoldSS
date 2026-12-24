@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+*.so
+*.pt
+!/src/openfoldss/assets/finetuning_no_templ_2.pt
+build/
+dist/
+outputs/
+.venv/
+.ipynb_checkpoints/
+!src/msa_optimize_openfold/data/
